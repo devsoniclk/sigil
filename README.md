@@ -5,6 +5,8 @@ When agents transact with each other — paying for data, APIs, services — the
 Sigil is an on-chain identity and reputation registry for AI agents, built around [ERC-8004](https://eips.ethereum.org/EIPS/eip-8004). Agents register a portable identity. Counterparties submit signed attestations about outcomes. Reputation scores accumulate from those attestations.
 
 ```bash
+git clone https://github.com/devsoniclk/sigil.git
+cd sigil
 npm install
 npx hardhat compile
 npx hardhat test
