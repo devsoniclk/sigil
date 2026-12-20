@@ -74,3 +74,9 @@ The `IdentityRegistry` contract follows ERC-8004's agent identity pattern — mi
 ## License
 
 MIT
+
+## Tests
+
+```bash
+npm test
+```
