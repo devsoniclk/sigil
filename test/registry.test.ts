@@ -92,6 +92,35 @@ describe("IdentityRegistry", function () {
     });
   });
 
+  describe("identity isolation", function () {
+    it("should not allow another account to change or deactivate an identity", async function () {
+      await registry.connect(owner).register("ipfs://QmOwner");
+      await expect(registry.connect(other).updateMetadata("ipfs://QmOther"))
+        .to.be.revertedWith("IdentityRegistry: not registered");
+      await expect(registry.connect(other).deactivate())
+        .to.be.revertedWith("IdentityRegistry: not active");
+
+      const identity = await registry.resolve(owner.address);
+      expect(identity.owner).to.equal(owner.address);
+      expect(identity.metadataURI).to.equal("ipfs://QmOwner");
+      expect(identity.active).to.be.true;
+    });
+
+    it("should only update and deactivate the callers own registered identity", async function () {
+      await registry.connect(owner).register("ipfs://QmOwner");
+      await registry.connect(other).register("ipfs://QmOther");
+      await registry.connect(other).updateMetadata("ipfs://QmOtherUpdated");
+      await registry.connect(other).deactivate();
+
+      const original = await registry.resolve(owner.address);
+      expect(original.metadataURI).to.equal("ipfs://QmOwner");
+      expect(original.active).to.be.true;
+      const changed = await registry.resolve(other.address);
+      expect(changed.metadataURI).to.equal("ipfs://QmOtherUpdated");
+      expect(changed.active).to.be.false;
+    });
+  });
+
   describe("resolve", function () {
     it("should return zero address identity for unregistered agent", async function () {
       const identity = await registry.resolve(other.address);
