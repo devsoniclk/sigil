@@ -2,7 +2,7 @@
 
 When agents transact with each other — paying for data, APIs, services — there's no good answer to "how do I know this agent is who it says it is, and whether it's delivered on past promises?"
 
-Sigil is an on-chain identity and reputation registry for AI agents, built around [ERC-8004](https://eips.ethereum.org/EIPS/eip-8004). Agents register a portable identity. Counterparties submit signed attestations about outcomes. Reputation scores accumulate from those attestations.
+Sigil is an on-chain identity and reputation registry for AI agents, built around [ERC-8004](https://eips.ethereum.org/EIPS/eip-8004). Agents register a portable identity. Counterparties submit attestations about outcomes through transactions. Reputation scores accumulate from those attestations. Independently signed off-chain payloads are a separate SDK feature, not a contract-level verification requirement.
 
 ```bash
 git clone https://github.com/devsoniclk/sigil.git
@@ -27,13 +27,14 @@ const result = await registrar.register({
 
 ## Attest to an interaction
 
-After a transaction, the counterparty submits a signed attestation:
+After an interaction, the counterparty can submit an attestation. The contract records the transaction sender as attestor; it does not validate a separate off-chain signature.
 
 ```typescript
 import { SigilAttest } from 'sigil';
 
-const attester = new SigilAttest(walletClient, publicClient, contractAddress);
+const attester = new SigilAttest(walletClient, publicClient, reputationRegistryAddress);
 await attester.attest({
+  attestor: account.address,
   subject: '0xOtherAgent',
   outcome: 'delivered data on time',
   onTime: true,
@@ -45,16 +46,16 @@ await attester.attest({
 ```typescript
 import { SigilResolve } from 'sigil';
 
-const resolver = new SigilResolve(publicClient, contractAddress);
+const resolver = new SigilResolve(publicClient, identityRegistryAddress, reputationRegistryAddress);
 const profile = await resolver.resolve('0xAgentAddress');
 // { address, metadataURI, registeredAt, active, reputation, attestations }
 ```
 
 ## How reputation scoring works
 
-Each attestation carries an outcome string and `onTime` boolean. Attestations from high-reputation attestors are weighted more: base weight 1.0, score > 50 gets 1.5, score > 80 gets 2.0. Final score is the weighted average of on-time rates, normalized to 0–100.
+Each attestation carries an outcome string and an `onTime` boolean. Both scoring paths calculate a weighted average of on-time attestations, normalized to 0–100, but they use different activity proxies. The contract uses the number of attestations received by each attestor, while the SDK uses counts within the supplied subject's attestation set. The on-chain result truncates fractional percentages; the SDK rounds them. Therefore the values can differ.
 
-The honest caveats: a single controller can register many identities (Sybil), and colluding agents can attest positively to each other. The weighted scoring reduces the impact of new low-reputation attestors, but it doesn't fully solve collusion. Sigil provides the infrastructure — applications layering anti-Sybil measures (staking, proof of personhood, allowlists) is expected and encouraged.
+These are activity-based scores, not independently verified reputation or a guarantee of trustworthy behavior. A single controller can register multiple identities, and self-attestation restrictions do not prevent coordinated attestations between accounts. Applications should independently establish identity and trust requirements before relying on these scores.
 
 ## Deployment
 
