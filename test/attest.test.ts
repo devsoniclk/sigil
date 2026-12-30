@@ -59,6 +59,17 @@ describe("ReputationAggregator", function () {
       expect(result.onTimeRate).to.equal(0.5);
     });
 
+    it("counts arbitrary outcome strings as data, not object properties", function () {
+      const labels = ["constructor", "__proto__", "toString", "delivered", "constructor"];
+      const result = agg.calculateProfile(labels.map((outcome) => makeAttestation({ outcome })));
+      expect(Object.keys(result.outcomes)).to.have.members(["constructor", "__proto__", "toString", "delivered"]);
+      expect(result.outcomes["constructor"]).to.equal(2);
+      expect(result.outcomes["__proto__"]).to.equal(1);
+      expect(result.outcomes["toString"]).to.equal(1);
+      expect(result.outcomes["delivered"]).to.equal(1);
+      expect(JSON.parse(JSON.stringify(result.outcomes))["__proto__"]).to.equal(1);
+    });
+
     it("should count outcomes", function () {
       const atts = [
         makeAttestation({ outcome: "delivered" }),

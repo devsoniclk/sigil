@@ -17,9 +17,9 @@ export class ReputationAggregator {
     }
 
     // Count outcomes
-    const outcomes: Record<string, number> = {};
+    const outcomeCounts = new Map<string, number>();
     for (const att of attestations) {
-      outcomes[att.outcome] = (outcomes[att.outcome] || 0) + 1;
+      outcomeCounts.set(att.outcome, (outcomeCounts.get(att.outcome) ?? 0) + 1);
     }
 
     // Calculate on-time rate
@@ -53,7 +53,7 @@ export class ReputationAggregator {
       score,
       totalAttestations: attestations.length,
       onTimeRate: Math.round(onTimeRate * 1000) / 1000,
-      outcomes,
+      outcomes: Object.fromEntries(outcomeCounts),
     };
   }
 
