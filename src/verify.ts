@@ -12,6 +12,9 @@ export class SigilVerify {
     identityAddress: Address,
     maxAgeSeconds: number = 90 * 24 * 60 * 60 // 90 days default
   ) {
+    if (!Number.isSafeInteger(maxAgeSeconds) || maxAgeSeconds < 0) {
+      throw new RangeError("Maximum age must be a non-negative safe integer in seconds");
+    }
     this.publicClient = publicClient;
     this.identityAddress = identityAddress;
     this.maxAgeSeconds = maxAgeSeconds;
@@ -49,6 +52,13 @@ export class SigilVerify {
     // Check attestation freshness
     const attestationAge =
       BigInt(Math.floor(Date.now() / 1000)) - attestation.timestamp;
+    if (attestationAge < 0n) {
+      return {
+        valid: false,
+        attestor: attestation.attestor,
+        reason: "Attestation timestamp is in the future",
+      };
+    }
     if (attestationAge > BigInt(this.maxAgeSeconds)) {
       return {
         valid: false,
