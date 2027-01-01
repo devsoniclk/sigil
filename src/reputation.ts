@@ -94,7 +94,10 @@ export class ReputationAggregator {
       counts.set(key, (counts.get(key) || 0) + 1);
     }
 
-    const maxCount = Math.max(...Array.from(counts.values()));
+    let maxCount = 0;
+    for (const count of counts.values()) {
+      maxCount = Math.max(maxCount, count);
+    }
     return maxCount / attestations.length;
   }
 }
