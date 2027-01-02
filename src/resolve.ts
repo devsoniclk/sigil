@@ -8,6 +8,14 @@ interface CacheEntry {
   fetchedAt: number;
 }
 
+function copyProfile(profile: AgentProfile): AgentProfile {
+  return {
+    ...profile,
+    reputation: { ...profile.reputation, outcomes: { ...profile.reputation.outcomes } },
+    attestations: profile.attestations.map((attestation) => ({ ...attestation })),
+  };
+}
+
 export class SigilResolve {
   private publicClient: PublicClient;
   private identityAddress: Address;
@@ -36,7 +44,7 @@ export class SigilResolve {
     // Check cache
     const cached = this.cache.get(agentAddress.toLowerCase());
     if (cached && Date.now() - cached.fetchedAt < this.ttlMs) {
-      return cached.profile;
+      return copyProfile(cached.profile);
     }
 
     // Fetch identity from IdentityRegistry
@@ -70,7 +78,7 @@ export class SigilResolve {
 
     // Update cache
     this.cache.set(agentAddress.toLowerCase(), {
-      profile,
+      profile: copyProfile(profile),
       fetchedAt: Date.now(),
     });
 
